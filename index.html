@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>دومة ستور - بوت OpenAI</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Seg UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 15px;
+        }
+        
+        .container {
+            width: 100%;
+            max-width: 800px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 25px;
+            padding: 25px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #10a37f 0%, #0e8a6b 100%);
+            border-radius: 20px;
+            padding: 25px;
+            margin-bottom: 20px;
+            color: white;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 5px;
+        }
+        
+        .api-badge {
+            background: rgba(255,255,255,0.2);
+            padding: 8px 15px;
+            border-radius: 50px;
+            display: inline-block;
+            margin: 10px 0;
+            font-family: monospace;
+            font-size: 0.9em;
+        }
+        
+        .chat-box {
+            background: white;
+            border-radius: 20px;
+            overflow: hidden;
+            height: 450px;
+            display: flex;
+            flex-direction: column;
+            margin-bottom: 20px;
+        }
+        
+        .chat-header {
+            background: #f8f9fa;
+            padding: 15px 20px;
+            border-bottom: 2px solid #e9ecef;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .status {
+            background: #10a37f;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 50px;
+            font-size: 0.85em;
+        }
+        
+        .messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            background: #fafafa;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .message {
+            max-width: 80%;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .message.user {
+            align-self: flex-end;
+        }
+        
+        .message.assistant {
+            align-self: flex-start;
+        }
+        
+        .message-content {
+            padding: 12px 16px;
+            border-radius: 18px;
+            word-wrap: break-word;
+            line-height: 1.5;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        
+        .user .message-content {
+            background: linear-gradient(135deg, #10a37f 0%, #0e8a6b 100%);
+            color: white;
+            border-bottom-right-radius: 5px;
+        }
+        
+        .assistant .message-content {
+            background: white;
+            color: #333;
+            border: 1px solid #e0e0e0;
+            border-bottom-left-radius: 5px;
+        }
+        
+        .message-time {
+            font-size: 0.7em;
+            color: #999;
+            margin-top: 5px;
+            margin-right: 10px;
+        }
+        
+        .input-area {
+            padding: 15px 20px;
+            background: white;
+            border-top: 2px solid #e9ecef;
+            display: flex;
+            gap: 10px;
+        }
+        
+        textarea {
+            flex: 1;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            resize: none;
+            font-size: 1em;
+            min-height: 50px;
+            max-height: 120px;
+            transition: border-color 0.3s;
+        }
+        
+        textarea:focus {
+            outline: none;
+            border-color: #10a37f;
+        }
+        
+        button {
+            padding: 0 30px;
+            background: linear-gradient(135deg, #10a37f 0%, #0e8a6b 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        
+        button:hover {
+            transform: scale(1.05);
+        }
+        
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .footer {
+            background: rgba(255,255,255,0.9);
+            border-radius: 15px;
+            padding: 12px 20px;
+            text-align: center;
+            font-size: 0.9em;
+        }
+        
+        .loading:after {
+            content: '...';
+            animation: dots 1.5s steps(4, end) infinite;
+            display: inline-block;
+            width: 20px;
+        }
+        
+        @keyframes dots {
+            0%, 20% { content: ''; width: 0; }
+            40% { content: '.'; width: 5px; }
+            60% { content: '..'; width: 10px; }
+            80%, 100% { content: '...'; width: 15px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🤖 دومة ستور</h1>
+            <p>بوت OpenAI - يشغل في كل البلدان</p>
+            <div class="api-badge">
+                🔑 مفتاح OpenAI (مضبوط)
+            </div>
+        </div>
+        
+        <div class="chat-box">
+            <div class="chat-header">
+                <span>💬 المحادثة</span>
+                <span class="status">🟢 متصل بـ OpenAI</span>
+            </div>
+            
+            <div class="messages" id="messages">
+                <div class="message assistant">
+                    <div class="message-content">
+                        👋 مرحباً! أنا بوت دومة ستور (نسخة OpenAI). اسألني أي شيء.
+                    </div>
+                    <div class="message-time">الآن</div>
+                </div>
+            </div>
+            
+            <div class="input-area">
+                <textarea id="questionInput" placeholder="اكتب سؤالك هنا..." rows="1"></textarea>
+                <button onclick="sendMessage()" id="sendBtn">إرسال</button>
+            </div>
+        </div>
+        
+        <div class="footer">
+            🔥 يعمل بـ OpenAI - مفتاح: sk-proj-YIMjTaBZUt_Sbihyx--0hucYbLKD2iDSNm2E8-KVw7E8xVxoGmN4ET1Jcb5woqcc4smvGNETPT3BlbkFJYyLSckUuPes2ZxNuO1-r3yxGiGoCD6SQPauSV9j8IvzexcMkpRu74Ao8ZnqYUJi8Z8uNVit8MA
+        </div>
+    </div>
+    
+    <script>
+        // مفتاح OpenAI الخاص بك
+        const API_KEY = "sk-proj-YIMjTaBZUt_Sbihyx--0hucYbLKD2iDSNm2E8-KVw7E8xVxoGmN4ET1Jcb5woqcc4smvGNETPT3BlbkFJYyLSckUuPes2ZxNuO1-r3yxGiGoCD6SQPauSV9j8IvzexcMkpRu74Ao8ZnqYUJi8Z8uNVit8MA";
+        
+        // حالة الإرسال
+        let isSending = false;
+        
+        // دالة إضافة رسالة
+        function addMessage(text, role) {
+            const messagesDiv = document.getElementById('messages');
+            const msgDiv = document.createElement('div');
+            msgDiv.className = `message ${role}`;
+            
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'message-content';
+            contentDiv.textContent = text;
+            
+            const timeDiv = document.createElement('div');
+            timeDiv.className = 'message-time';
+            timeDiv.textContent = new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+            
+            msgDiv.appendChild(contentDiv);
+            msgDiv.appendChild(timeDiv);
+            messagesDiv.appendChild(msgDiv);
+            
+            // تمرير للأسفل
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+        
+        // دالة إظهار مؤشر الكتابة
+        function showTyping() {
+            const messagesDiv = document.getElementById('messages');
+            const typingDiv = document.createElement('div');
+            typingDiv.className = 'message assistant';
+            typingDiv.id = 'typingIndicator';
+            
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'message-content';
+            contentDiv.innerHTML = '<span class="loading">جاري الكتابة</span>';
+            
+            typingDiv.appendChild(contentDiv);
+            messagesDiv.appendChild(typingDiv);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+        
+        // دالة إخفاء مؤشر الكتابة
+        function hideTyping() {
+            const typing = document.getElementById('typingIndicator');
+            if (typing) typing.remove();
+        }
+        
+        // الدالة الرئيسية للإرسال
+        async function sendMessage() {
+            const input = document.getElementById('questionInput');
+            const question = input.value.trim();
+            
+            if (!question || isSending) return;
+            
+            // تعطيل الإرسال
+            isSending = true;
+            const sendBtn = document.getElementById('sendBtn');
+            sendBtn.disabled = true;
+            
+            try {
+                // عرض سؤال المستخدم
+                addMessage(question, 'user');
+                input.value = '';
+                
+                // إظهار مؤشر الكتابة
+                showTyping();
+                
+                // الاتصال بـ OpenAI API
+                const response = await fetch('https://api.openai.com/v1/chat/completions', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${API_KEY}`
+                    },
+                    body: JSON.stringify({
+                        model: 'gpt-3.5-turbo',
+                        messages: [
+                            {
+                                role: 'system',
+                                content: 'أنت مساعد ذكي اسمك دومة ستور. رد باللغة العربية دائماً.'
+                            },
+                            {
+                                role: 'user',
+                                content: question
+                            }
+                        ],
+                        temperature: 0.7
+                    })
+                });
+                
+                // إخفاء مؤشر الكتابة
+                hideTyping();
+                
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error?.message || 'فشل الاتصال');
+                }
+                
+                const data = await response.json();
+                const answer = data.choices[0].message.content;
+                
+                // عرض الإجابة
+                addMessage(answer, 'assistant');
+                
+                // حفظ في Firebase (اختياري)
+                try {
+                    await fetch('https://project-fe025bb5-b1cc-4b8f-93e-default-rtdb.firebaseio.com/DOMA_STORE_PRIVATE/questions.json', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            question: question,
+                            answer: answer,
+                            timestamp: new Date().toISOString()
+                        })
+                    });
+                } catch (fbError) {
+                    console.log('Firebase حفظ اختياري');
+                }
+                
+            } catch (error) {
+                hideTyping();
+                addMessage(`❌ خطأ: ${error.message}`, 'assistant');
+                console.error(error);
+            } finally {
+                // إعادة تفعيل الإرسال
+                isSending = false;
+                sendBtn.disabled = false;
+                input.focus();
+            }
+        }
+        
+        // إرسال بالضغط على Enter
+        document.addEventListener('DOMContentLoaded', function() {
+            const input = document.getElementById('questionInput');
+            input.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    sendMessage();
+                }
+            });
+        });
+    </script>
+</body>
+</html>
